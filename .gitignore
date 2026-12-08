@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+**/orders.db
+**/*.db-shm
+**/*.db-wal
+.vs/
+**/quotes.db
