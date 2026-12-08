@@ -1,0 +1,38 @@
+# Task 2 – CancellationToken
+
+Implementation of request cancellation in an ASP.NET Core Minimal API using .NET 10.
+
+## Objective
+
+Ensure cancellation flows from HTTP requests through API endpoints and repositories to EF Core asynchronous database operations.
+
+## Key Concepts
+
+- CancellationToken and CancellationTokenSource
+- ASP.NET Core `RequestAborted`
+- Cancellation propagation through endpoints and repositories
+- EF Core cancellation support
+- Handling `OperationCanceledException`
+- Async programming best practices
+
+## Implementation
+
+- Updated Collection endpoints to accept and pass `CancellationToken`.
+- Updated repository interfaces and implementations.
+- Passed cancellation tokens to EF Core operations.
+- Added application shutdown cancellation to database migrations.
+- Updated exception-handling middleware for client-request cancellation.
+- Added automated cancellation testing using xUnit and ASP.NET Core TestServer.
+
+## Tests
+
+Run the tests:
+
+```powershell
+dotnet test .\QuotesApi.Tests\QuotesApi.Tests.csproj
+```
+
+**Result:** 2 tests passed, 0 failed.
+
+The cancellation test verifies that cancelling an HTTP request propagates cancellation to the repository's pending asynchronous operation.
+
