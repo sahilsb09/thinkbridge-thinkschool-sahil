@@ -55,15 +55,9 @@ jobs:
             -targetdir:"CoverageReport" \
             -reporttypes:"Cobertura;HtmlInline;JsonSummary;MarkdownSummaryGithub"
 
-      - name: Publish coverage summary
-        if: always()
-        run: |
-          if [ -f CoverageReport/SummaryGithub.md ]; then
-            cat CoverageReport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
-          fi
-
       # if: always() so the reports are still uploaded when tests fail.
       - name: Upload test results
+        id: upload-tests
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -72,12 +66,43 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload coverage report
+        id: upload-coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: day-4/piece1/CoverageReport
           if-no-files-found: warn
+
+      # Writes links to this run and its reports, plus the coverage table,
+      # onto the run's summary page (and prints the links in the log).
+      - name: Publish report links and coverage summary
+        if: always()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COVERAGE_URL: ${{ steps.upload-coverage.outputs.artifact-url }}
+          TESTS_URL: ${{ steps.upload-tests.outputs.artifact-url }}
+        run: |
+          echo "CI run:          $RUN_URL"
+          echo "Coverage report: ${COVERAGE_URL:-not uploaded}"
+          echo "Test results:    ${TESTS_URL:-not uploaded}"
+          {
+            echo "## Reports"
+            echo ""
+            echo "| Report | Link |"
+            echo "|---|---|"
+            echo "| CI run | [Open run]($RUN_URL) |"
+            if [ -n "$COVERAGE_URL" ]; then
+              echo "| Coverage report (HTML, zip) | [Download coverage-report]($COVERAGE_URL) |"
+            fi
+            if [ -n "$TESTS_URL" ]; then
+              echo "| Test results (.trx, zip) | [Download test-results]($TESTS_URL) |"
+            fi
+            echo ""
+            if [ -f CoverageReport/SummaryGithub.md ]; then
+              cat CoverageReport/SummaryGithub.md
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce minimum line coverage
         run: |
