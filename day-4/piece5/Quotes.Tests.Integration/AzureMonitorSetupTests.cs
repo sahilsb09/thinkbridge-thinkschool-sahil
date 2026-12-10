@@ -71,6 +71,10 @@ public sealed class AzureMonitorSetupTests(SqlServerContainerFixture sqlServer)
                 {
                     options.DisableOfflineStorage = true;
                     options.EnableLiveMetrics = false;
+                    // Migrations and seeding must not exhaust the default
+                    // rate-limited sampler before the request under test.
+                    options.TracesPerSecond = null;
+                    options.SamplingRatio = 1.0F;
                 });
                 services.ConfigureOpenTelemetryTracerProvider(tracing =>
                     tracing.AddInMemoryExporter(spans));
@@ -85,6 +89,7 @@ public sealed class AzureMonitorSetupTests(SqlServerContainerFixture sqlServer)
         // Assert: login runs 2 queries (find user, insert refresh token).
         // Before the fix, EF Core and Azure Monitor's SQL Client
         // instrumentation both recorded them: 4 SQL spans.
+        response.EnsureSuccessStatusCode();
         var traceId = response.Headers.GetValues(LogTemplates.TraceIdHeader).Single();
         await Task.Delay(500); // let the request span and its children end
 
