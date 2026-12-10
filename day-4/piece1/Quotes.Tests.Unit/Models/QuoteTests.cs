@@ -19,6 +19,7 @@ public sealed class QuoteTests
         result.IsSuccess.Should().BeTrue();
         result.Errors.Should().BeEmpty();
         result.Value!.Author.Should().Be(author);
+        // result.Value!.Author.Should().Be(author + "BROKEN");
         result.Value.Text.Should().Be(text);
         result.Value.OwnerId.Should().Be(ownerId);
     }
