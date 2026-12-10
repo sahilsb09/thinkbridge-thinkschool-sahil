@@ -299,3 +299,92 @@ One `POST /api/auth/login`, response header
     logger is built.
 -   **Where do log levels live and how are they matched?** `Serilog:MinimumLevel`
     in appsettings; overrides match category prefixes, most specific wins.
+
+## 14. Producing the exercise output myself (step by step)
+
+### 1. Start the local SQL Server
+
+```powershell
+cd c:\Thinkschool\day-4\piece3
+docker compose up -d
+```
+
+### 2. Start the API in Development (terminal 1)
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+$env:ASPNETCORE_URLS = "http://localhost:5199"
+$env:Jwt__Key = [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+$env:SeedUser__Password = "Local-Demo-Pa55word"
+dotnet run --project QuotesApi --no-launch-profile
+```
+
+-   **Development** turns on the SQL logs (EF at Debug) and runs the seeder,
+    which creates `test@example.com`.
+-   **Environment variables** override config for this run only, so user
+    secrets stay untouched. `__` (double underscore) means `:`, so
+    `Jwt__Key` sets `Jwt:Key`.
+-   **The random key** is 32 bytes, Base64-encoded: exactly what
+    `AuthOptionsValidator` requires (Task 2).
+-   Wait for `Now listening on: http://localhost:5199`. Keep this terminal open.
+
+### 3. Send one request (terminal 2)
+
+```powershell
+$r = Invoke-WebRequest -UseBasicParsing -Uri http://localhost:5199/api/auth/login -Method Post `
+     -ContentType "application/json" `
+     -Body '{"email":"test@example.com","password":"Local-Demo-Pa55word"}'
+"Status: $($r.StatusCode)"
+"X-Trace-Id: $($r.Headers['X-Trace-Id'])"
+```
+
+### 4. Match the ID
+
+In terminal 1, every line of that request starts with the same ID as
+`X-Trace-Id`. Pick 5: SQL executing, SQL SELECT executed, SQL INSERT
+executed, `User 1 logged in`, `HTTP POST ... responded 200`.
+
+### 5. Clean up
+
+-   Terminal 1: **Ctrl+C**
+-   Then: `docker compose stop` (keeps the data) or `docker compose down -v`
+    (deletes the database too).
+
+## 15. Gotchas from running it
+
+### `Invoke-WebRequest` security prompt
+
+Windows PowerShell 5.1 asked:
+
+```
+Security Warning: Script Execution Risk ... Use the -UseBasicParsing switch
+```
+
+-   **Why:** without `-UseBasicParsing`, PowerShell 5.1 parses responses with
+    the old Internet Explorer engine, which can run scripts inside a page.
+-   **Answering N was right.** Never say Yes to running scripts from a
+    response you didn't need parsed.
+-   **Fix:** add `-UseBasicParsing`. It reads the response as plain text,
+    which is all an API call needs. (PowerShell 7 always behaves this way.)
+-   **"Cannot index into a null array"** afterwards was only a knock-on
+    error: the request was cancelled, so `$r` was empty.
+
+### Other things that can go wrong
+
+| What you see | Cause | Fix |
+|---|---|---|
+| `Unable to connect to the remote server` | API not running | Check terminal 1 for `Now listening on` |
+| `(401) Unauthorized` | The seed user exists with an older password | `docker compose down -v`, `docker compose up -d`, start the API again |
+| Status 200 but empty `X-Trace-Id` | Running an older piece without the TraceId code | Run from `day-4\piece3` |
+| No SQL lines in the log | Not running in Development | Set `ASPNETCORE_ENVIRONMENT=Development` |
+| API exits with `Jwt:Key ...` error | Key missing or too short | Set `Jwt__Key` as in step 2 |
+| `port is already allocated` from Docker | Another SQL Server uses 1433 | Stop the other container, or change the port mapping |
+
+### Lessons
+
+1.  **Run the real app, not just the tests.** The header-vs-console TraceId
+    mismatch (section 6, bug 2) only showed up when I looked at real output.
+2.  **First requests are slow.** 1.6 s on the first login is a cold start
+    (JIT, connection pool, BCrypt). Don't judge speed by the first call.
+3.  **Security prompts are worth reading.** The safe answer and the right
+    flag (`-UseBasicParsing`) are usually in the message itself.
