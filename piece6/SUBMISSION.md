@@ -302,6 +302,67 @@ WWW-Authenticate: Bearer error="invalid_token", error_description="The signature
 
 ---
 
+## 5. No token / valid token / expired token
+
+Captured in a second run with the same dev configuration.
+
+**No token → 401**
+
+```bash
+curl -i -X POST http://localhost:5115/api/quotes \
+  -H "Content-Type: application/json" \
+  -d '{"author":"Marcus Aurelius","text":"The happiness of your life depends upon the quality of your thoughts."}'
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Length: 0
+Date: Thu, 10 Dec 2026 17:12:50 GMT
+Server: Kestrel
+WWW-Authenticate: Bearer
+```
+
+**Valid token → 200.** This token came from a fresh login at 17:12:52 UTC
+(`expires_in: 900`).
+
+```bash
+curl -i -X POST http://localhost:5115/api/quotes \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJ0ZXN0QGV4YW1wbGUuY29tIiwibmJmIjoxNzk2OTIyNzcyLCJleHAiOjE3OTY5MjM2NzIsImlzcyI6IlF1b3Rlc0FwaSIsImF1ZCI6IlF1b3Rlc0FwaUNsaWVudCJ9.HaarsbRmj_Fo4JwlP3tJvtx9K3wGYfFOyhAXatGBAHI" \
+  -d '{"author":"Marcus Aurelius","text":"The happiness of your life depends upon the quality of your thoughts."}'
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Thu, 10 Dec 2026 17:12:53 GMT
+Server: Kestrel
+Transfer-Encoding: chunked
+
+{"id":2,"author":"Marcus Aurelius","text":"The happiness of your life depends upon the quality of your thoughts."}
+```
+
+**Expired token → 401.** This is the real token from section 3, issued at
+17:05:15 UTC with `exp` 17:20:15 UTC. It was sent again at 17:20:24 UTC, after
+it expired. It was not edited.
+
+```bash
+curl -i -X POST http://localhost:5115/api/quotes \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJ0ZXN0QGV4YW1wbGUuY29tIiwibmJmIjoxNzk2OTIyMzE1LCJleHAiOjE3OTY5MjMyMTUsImlzcyI6IlF1b3Rlc0FwaSIsImF1ZCI6IlF1b3Rlc0FwaUNsaWVudCJ9.lA2pXLpBLW8KambsD9185SnhDRvqlYo-s16Q8TALOTk" \
+  -d '{"author":"Marcus Aurelius","text":"The happiness of your life depends upon the quality of your thoughts."}'
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Length: 0
+Date: Thu, 10 Dec 2026 17:20:24 GMT
+Server: Kestrel
+WWW-Authenticate: Bearer error="invalid_token", error_description="The token expired at '12/10/2026 17:20:15'"
+```
+
+---
+
 ## How to reproduce from a fresh clone
 
 ```bash
