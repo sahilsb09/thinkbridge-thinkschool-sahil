@@ -71,6 +71,11 @@ public sealed class AzureMonitorSetupTests(SqlServerContainerFixture sqlServer)
                 {
                     options.DisableOfflineStorage = true;
                     options.EnableLiveMetrics = false;
+                    // Azure Monitor samples by default (a few traces per second).
+                    // Startup's migration queries can use up that budget and the
+                    // login trace is then dropped, so record everything here.
+                    options.TracesPerSecond = null;
+                    options.SamplingRatio = 1.0F;
                 });
                 services.ConfigureOpenTelemetryTracerProvider(tracing =>
                     tracing.AddInMemoryExporter(spans));
