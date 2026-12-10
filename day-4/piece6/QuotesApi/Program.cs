@@ -1,0 +1,161 @@
+
+using System.Diagnostics;
+using System.Security.Claims;
+using QuotesApi;
+using QuotesApi.Authorization;
+using QuotesApi.Extensions;
+using QuotesApi.Data;
+using QuotesApi.Middleware;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
+using QuotesApi.Options;
+using Serilog;
+using Serilog.Context;
+
+// Stage 1: a bootstrap logger, so a crash during startup (bad config,
+// database down) is still written somewhere before the real logger exists.
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    // Secrets (e.g. the Application Insights connection string) come from
+    // Azure Key Vault when KeyVault:Uri is set. Added first, so everything
+    // below can read them like normal configuration.
+    builder.Configuration.AddQuotesKeyVault();
+
+    // Stage 2: the real logger. Serilog replaces the default .NET logging
+    // providers; every ILogger<T> in the app now writes through Serilog.
+    builder.Services.AddSerilog((services, logger) => logger
+            // Log levels per category come from the "Serilog" section of
+            // appsettings.json (and appsettings.Development.json).
+            .ReadFrom.Configuration(builder.Configuration)
+            // Picks up sinks registered in DI (tests register a capturing sink).
+            .ReadFrom.Services(services)
+            // Adds properties pushed with LogContext.PushProperty, e.g. TraceId.
+            .Enrich.FromLogContext()
+            .WriteTo.Console(outputTemplate: LogTemplates.Console),
+        // Also pass every log event on to the other registered logging
+        // providers. Azure Monitor receives logs through OpenTelemetry's
+        // logging provider; without this, Serilog would swallow them and the
+        // App Insights "traces" table would stay empty.
+        writeToProviders: true);
+
+    // OpenTelemetry: a span per request, per SQL command, per outgoing HTTP
+    // call, plus the app's custom spans. Exported to OTLP (local dashboard)
+    // and/or Azure Monitor (Application Insights) when configured. Its
+    // TraceId is the same W3C ID the logs carry, so logs and traces correlate.
+    builder.Services.AddQuotesTelemetry(builder.Configuration);
+
+    // Typed, validated configuration sections (Jwt, Entra, Paging, SeedUser).
+    builder.Services.AddQuotesOptions(builder.Configuration);
+
+    builder.Services.AddInfrastructure(builder.Configuration);
+
+    builder.Services.AddJwtAuthentication();
+
+    builder.Services.AddAuthorization(options =>
+    {
+        options.AddPolicy("can-edit-quotes", policy =>
+            policy.RequireClaim("scope", "quotes.write"));
+    });
+
+    builder.Services.AddScoped<IAuthorizationHandler, QuoteOwnerAuthorizationHandler>();
+
+    var app = builder.Build();
+
+    // Run every ValidateOnStart() check now. The host would also run them in
+    // app.Run(), but that is after the database migrations below: a missing
+    // Jwt:SigningKey should stop the app before it touches the database.
+    app.Services.GetRequiredService<IStartupValidator>().Validate();
+
+    // Correlation: every log line written while this request runs carries
+    // the same TraceId. Registered first, so the request log and the error
+    // middleware's log lines are inside the scope too.
+    //
+    // Which ID: the W3C trace ID of the request's Activity, with
+    // ctx.TraceIdentifier only as a fallback. Serilog 3.1+ treats {TraceId}
+    // in an output template as a built-in that prints Activity.Current's
+    // trace ID, so pushing ctx.TraceIdentifier ("0HN...:00000001") would make
+    // the header and the console lines show two different IDs. The W3C ID is
+    // also what OpenTelemetry and Application Insights use.
+    app.Use(async (context, next) =>
+    {
+        var traceId = Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier;
+
+        // Returned to the caller, so a customer can quote it in a bug report.
+        // Added in OnStarting (just before the response is sent), not now:
+        // ExceptionHandlingMiddleware calls Response.Clear() on errors, which
+        // wipes headers set earlier, and error responses need the ID most.
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers[LogTemplates.TraceIdHeader] = traceId;
+            return Task.CompletedTask;
+        });
+
+        using (LogContext.PushProperty("TraceId", traceId))
+        {
+            await next(context);
+        }
+    });
+
+    // One summary line per request ("HTTP GET /api/quotes/1 responded 200 in
+    // 12.3 ms") instead of ASP.NET Core's many Information-level lines.
+    app.UseSerilogRequestLogging(options =>
+    {
+        options.EnrichDiagnosticContext = (diagnostics, httpContext) =>
+        {
+            var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (userId is not null)
+                diagnostics.Set("UserId", userId);
+        };
+    });
+
+    app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    await app.Services.ApplyMigrationsAsync(
+        app.Lifetime.ApplicationStopping);
+
+    if (app.Environment.IsDevelopment())
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
+
+        var seedUser = scope.ServiceProvider
+            .GetRequiredService<IOptions<SeedUserOptions>>().Value;
+
+        await DevelopmentUserSeeder.SeedAsync(
+            dbContext,
+            seedUser,
+            app.Lifetime.ApplicationStopping);
+    }
+
+    app.MapQuoteEndpoints();
+
+    app.MapCollectionEndpoints();
+
+    app.MapAuthEndpoints();
+
+    app.Run();
+}
+// HostAbortedException is how WebApplicationFactory stops Program after it
+// has built the host for a test; it is not a crash.
+catch (Exception exception) when (exception is not HostAbortedException)
+{
+    Log.Fatal(exception, "QuotesApi terminated unexpectedly during startup");
+    throw;
+}
+finally
+{
+    Log.CloseAndFlush();
+}
+
+// Exposes Program to WebApplicationFactory<Program> in the test projects.
+public partial class Program;
