@@ -12,13 +12,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("can-edit-quotes", policy =>
-        policy.RequireClaim("scope", "quotes.write"));
-});
-
-builder.Services.AddScoped<IAuthorizationHandler, QuoteOwnerAuthorizationHandler>();
+builder.Services.AddQuotesAuthorization();
 
 // builder.Services.AddScoped<
 //     ICollectionRepository,

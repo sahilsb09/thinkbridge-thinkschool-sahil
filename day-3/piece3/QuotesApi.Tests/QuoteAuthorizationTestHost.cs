@@ -42,14 +42,7 @@ public sealed class QuoteAuthorizationTestHost : IAsyncDisposable
                 "Test",
                 _ => { });
 
-        builder.Services.AddAuthorization(options =>
-        {
-            options.AddPolicy("can-edit-quotes", policy =>
-                policy.RequireClaim("scope", "quotes.write"));
-        });
-
-        builder.Services
-            .AddScoped<IAuthorizationHandler, QuoteOwnerAuthorizationHandler>();
+        builder.Services.AddQuotesAuthorization();
 
         var repository = new FakeQuoteRepository();
         builder.Services.AddSingleton<IQuoteRepository>(repository);
