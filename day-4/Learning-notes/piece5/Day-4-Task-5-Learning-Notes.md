@@ -30,6 +30,8 @@ POST /api/auth/login              499 ms
 └── QuotesDb (INSERT RefreshTokens) 18 ms   ← automatic (EF Core)
 ```
 
+![Login trace in the Aspire dashboard](../../piece4/docs/screenshots/Aspire-Trace-login.png)
+
 -   **88% of login time is password checking.** The trace answered "why is
     this request slow?" in one look.
 -   The `X-Trace-Id` header, all 16 log lines and the trace share one ID:
@@ -261,7 +263,60 @@ Then open **http://localhost:18888 → Traces → `POST /api/auth/login`**.
 | What exactly happened in that request? | **Logs** filtered by `b22ba505…` (16 lines) |
 | How many logins failed today? | **Metrics** (not built yet; a counter would answer it) |
 
-## 13. Quick questions to test myself
+## 13. Submitting the screenshot as a GitHub link
+
+### Where it lives
+
+```
+day-4/piece4/docs/screenshots/Aspire-Trace-login.png
+```
+
+-   Next to the code it documents, in a `docs/screenshots` folder.
+-   **No spaces** in the file name; spaces become `%20` in links.
+
+### Steps
+
+1.  Save the screenshot into that folder (Win + Shift + S → Paint →
+    Ctrl + V → Save as PNG).
+2.  **Look at it before committing.** The repo is public: no other tabs,
+    emails, tokens or personal details in the picture.
+3.  Commit and push only the image:
+    ```powershell
+    git add day-4/piece4/docs/screenshots/Aspire-Trace-login.png
+    git status
+    git commit -m "Day 4 Task 5: add Aspire dashboard trace screenshot"
+    git push origin master
+    ```
+4.  Get it onto `main` with a PR (master → main, green check, merge).
+5.  Submit the link to `main`:
+    ```
+    https://github.com/sahilsb09/thinkbridge-thinkschool-sahil/blob/main/day-4/piece4/docs/screenshots/Aspire-Trace-login.png
+    ```
+6.  Test it in a private/incognito window: if it opens without logging in,
+    the reviewer can see it.
+
+### Link types
+
+| Link | Use |
+|---|---|
+| `.../blob/master/...` | Works right after the push |
+| `.../blob/main/...` | Best for submission: the reviewed, protected branch |
+| `...png?raw=true` | Shows the bare image; for places that embed images |
+| `![text](docs/screenshots/Aspire-Trace-login.png)` | Shows the image inside a README or notes file in the repo |
+
+### Gotchas
+
+-   **GitHub paths are case-sensitive.** Windows treats `Aspire-Trace-login.png`
+    and `aspire-trace-login.png` as the same file; GitHub doesn't. A link
+    with the wrong case gives **404**. Copy the name exactly, or use
+    lowercase names from the start.
+-   **Relative links in Markdown** are relative to the file they're in.
+    From these notes (`day-4/Learning-notes/piece5/`) the image is
+    `../../piece4/docs/screenshots/Aspire-Trace-login.png`.
+-   **A screenshot is evidence, not a source of truth.** The dashboard keeps
+    traces in memory; once it restarts, the screenshot is the only record.
+
+## 14. Quick questions to test myself
 
 -   **What makes EF spans nest under the request span?** `Activity.Current`:
     a new span's parent is whatever span is current when it starts.
