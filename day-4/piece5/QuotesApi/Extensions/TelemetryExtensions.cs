@@ -23,6 +23,7 @@ public static class TelemetryExtensions
     {
         var otlpEndpoint = configuration[OtlpEndpointSetting];
         var appInsightsConnectionString = GetAppInsightsConnectionString(configuration);
+        var useAzureMonitor = !string.IsNullOrWhiteSpace(appInsightsConnectionString);
 
         var openTelemetry = services.AddOpenTelemetry()
             // The service name shown in Jaeger / the Aspire dashboard, and
@@ -36,10 +37,17 @@ public static class TelemetryExtensions
                     .AddSource(QuotesTelemetry.SourceName)
                     // One span per incoming HTTP request: the root of each trace.
                     .AddAspNetCoreInstrumentation()
-                    // One child span per SQL command EF Core runs.
-                    .AddEntityFrameworkCoreInstrumentation()
                     // One child span per outgoing HTTP call (e.g. Entra key download).
                     .AddHttpClientInstrumentation();
+
+                // One child span per SQL command, from exactly one source.
+                // UseAzureMonitor() has SQL Client instrumentation built in
+                // (and no switch to turn it off). Adding EF Core's as well
+                // recorded every query twice in App Insights' dependencies
+                // table. So: Azure Monitor -> its SQL Client spans;
+                // otherwise (local dashboard, tests) -> EF Core spans.
+                if (!useAzureMonitor)
+                    tracing.AddEntityFrameworkCoreInstrumentation();
 
                 // Only export when a collector is configured. Tests and CI
                 // have none; an always-on exporter would keep retrying
@@ -51,7 +59,7 @@ public static class TelemetryExtensions
         // Azure Monitor: sends traces (requests + dependencies), logs and
         // metrics to Application Insights. Same rule as OTLP: only when
         // configured, so tests and CI never try to reach Azure.
-        if (!string.IsNullOrWhiteSpace(appInsightsConnectionString))
+        if (useAzureMonitor)
         {
             openTelemetry.UseAzureMonitor(options =>
                 options.ConnectionString = appInsightsConnectionString);
