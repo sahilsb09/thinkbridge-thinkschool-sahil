@@ -108,7 +108,7 @@ public static class QuoteEndpointExtensions
                 created.Id, created.Author);
 
             return Results.Ok(created);
-        }).RequireAuthorization("can-edit-quotes");
+        }).RequireAuthorization(AuthorizationPolicies.CanEditQuotes);
 
         // GET /api/quotes/{id}
         group.MapGet("/{id:int}", async (

@@ -1,4 +1,5 @@
 
+using QuotesApi.Authorization;
 using QuotesApi.Contracts;
 using QuotesApi.Models;
 using QuotesApi.Repositories;
@@ -41,7 +42,7 @@ public static class CollectionEndpointExtensions
             return Results.Created(
                 $"/api/collections/{collection.Id}",
                 collection);
-        });
+        }).RequireAuthorization(AuthorizationPolicies.CanEditCollections);
 
 
         // GET /api/collections/{id}
@@ -167,7 +168,7 @@ group.MapPost("/{id:int}/items", async (
         cancellationToken);
 
     return Results.Ok(collection);
-});
+}).RequireAuthorization(AuthorizationPolicies.CanEditCollections);
 
 // DELETE /api/collections/{id}/items/{quoteId}
 group.MapDelete("/{id:int}/items/{quoteId:int}", async (
@@ -201,7 +202,7 @@ group.MapDelete("/{id:int}/items/{quoteId:int}", async (
         cancellationToken);
 
     return Results.NoContent();
-});
+}).RequireAuthorization(AuthorizationPolicies.CanEditCollections);
 
         return app;
     }
