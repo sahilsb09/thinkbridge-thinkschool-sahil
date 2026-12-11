@@ -15,7 +15,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: day-5/piece1
+        working-directory: day-5/piece2
 
     env:
       COVERAGE_THRESHOLD: 80
@@ -45,6 +45,14 @@ jobs:
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
 
+      # Builds the container image the SDK way (no Dockerfile), using the
+      # Container* properties in QuotesApi.csproj, and loads it into the
+      # runner's Docker. Fails the job if the image can't be built.
+      - name: Build container image
+        run: |
+          dotnet publish QuotesApi --os linux --arch x64 /t:PublishContainer
+          docker image inspect quotes-api:0.1.0 --format 'Built {{index .RepoTags 0}}: {{.Size}} bytes, user {{.Config.User}}, ports {{json .Config.ExposedPorts}}'
+
       # Each test project writes its own coverage file; merge them into one report.
       - name: Merge coverage reports
         if: always()
@@ -62,7 +70,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: day-5/piece1/TestResults/**/*.trx
+          path: day-5/piece2/TestResults/**/*.trx
           if-no-files-found: warn
 
       - name: Upload coverage report
@@ -71,7 +79,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
-          path: day-5/piece1/CoverageReport
+          path: day-5/piece2/CoverageReport
           if-no-files-found: warn
 
       # Writes links to this run and its reports, plus the coverage table,
