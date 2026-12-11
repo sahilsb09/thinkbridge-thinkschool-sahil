@@ -1,0 +1,13 @@
+// EndpointLatency
+// Saved in Application Insights (appi-jjxtbxlsys4ei) as the function "EndpointLatency".
+// Usage: run `EndpointLatency` in App Insights > Logs.
+//
+// Requests per endpoint in the last 30 minutes, with typical (p50) and
+// worst-case (p99) server-side duration in milliseconds, slowest tail first.
+// Note: duration is measured inside the app, so it does NOT include
+// time spent waiting for a Container Apps cold start.
+
+requests
+| where timestamp > ago(30m)
+| summarize count(), p50=percentile(duration, 50), p99=percentile(duration, 99) by name
+| order by p99 desc

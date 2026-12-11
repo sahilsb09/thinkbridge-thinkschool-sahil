@@ -15,7 +15,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: day-5/piece2
+        working-directory: day-5/piece6
 
     env:
       COVERAGE_THRESHOLD: 80
@@ -70,7 +70,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: day-5/piece2/TestResults/**/*.trx
+          path: day-5/piece6/TestResults/**/*.trx
           if-no-files-found: warn
 
       - name: Upload coverage report
@@ -79,7 +79,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
-          path: day-5/piece2/CoverageReport
+          path: day-5/piece6/CoverageReport
           if-no-files-found: warn
 
       # Writes links to this run and its reports, plus the coverage table,
