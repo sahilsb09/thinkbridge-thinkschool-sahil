@@ -39,6 +39,20 @@ public sealed class FakeQuoteRepository : IQuoteRepository
         return Task.FromResult(quote);
     }
 
+    public Task<IReadOnlyList<Quote>> GetByIdsAsync(
+        IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IReadOnlyList<Quote> quotes = ids
+            .Where(_quotes.ContainsKey)
+            .Select(id => _quotes[id])
+            .ToArray();
+
+        return Task.FromResult(quotes);
+    }
+
     public Task<Quote> AddAsync(
         Quote quote,
         CancellationToken cancellationToken)

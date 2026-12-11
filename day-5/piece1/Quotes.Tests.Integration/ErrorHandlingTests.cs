@@ -53,6 +53,9 @@ public sealed class ErrorHandlingTests(SqlServerContainerFixture sqlServer)
         public Task<Quote?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
             throw Failure();
 
+        public Task<IReadOnlyList<Quote>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) =>
+            throw Failure();
+
         public Task<Quote> AddAsync(Quote quote, CancellationToken cancellationToken) =>
             throw Failure();
 

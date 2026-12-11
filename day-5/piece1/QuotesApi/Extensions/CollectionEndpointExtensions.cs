@@ -62,8 +62,10 @@ group.MapGet("/{id:int}", async (
 
 // GET /api/collections/{id}/quotes
 // Returns the full quotes in a collection, in the order they were added.
-// DAY 5: deliberately slow. One query for the collection, then one query
-// PER ITEM for its quote (N+1). A 50-item collection = 51 SQL round trips.
+// Two queries, whatever the collection size: one for the collection (with
+// its items), one for all its quotes (WHERE Id IN (...)).
+// Day 5: this used to fetch each quote in a loop (N+1: 51 queries for 50
+// items). The trace showed it as 50 identical SQL spans in a row.
 group.MapGet("/{id:int}/quotes", async (
     int id,
     ICollectionRepository repository,
@@ -77,17 +79,23 @@ group.MapGet("/{id:int}/quotes", async (
     if (collection is null)
         return Results.NotFound("Collection not found.");
 
-    var quotes = new List<Quote>();
+    var orderedIds = collection.Items
+        .OrderBy(i => i.AddedAt)
+        .ThenBy(i => i.QuoteId)
+        .Select(i => i.QuoteId)
+        .ToList();
 
-    foreach (var item in collection.Items.OrderBy(i => i.AddedAt).ThenBy(i => i.QuoteId))
-    {
-        var quote = await quoteRepository.GetByIdAsync(
-            item.QuoteId,
-            cancellationToken);
+    var quotesById = (await quoteRepository.GetByIdsAsync(
+            orderedIds,
+            cancellationToken))
+        .ToDictionary(q => q.Id);
 
-        if (quote is not null)
-            quotes.Add(quote);
-    }
+    // The database returns rows in its own order; put them back in
+    // collection order. Quotes deleted since being added are skipped.
+    var quotes = orderedIds
+        .Where(quotesById.ContainsKey)
+        .Select(quoteId => quotesById[quoteId])
+        .ToList();
 
     return Results.Ok(quotes);
 });

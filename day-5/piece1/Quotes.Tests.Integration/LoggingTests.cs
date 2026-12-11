@@ -168,6 +168,9 @@ public sealed class LoggingTests(SqlServerContainerFixture sqlServer)
         public Task<Quote?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Database unavailable");
 
+        public Task<IReadOnlyList<Quote>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Database unavailable");
+
         public Task<Quote> AddAsync(Quote quote, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Database unavailable");
 

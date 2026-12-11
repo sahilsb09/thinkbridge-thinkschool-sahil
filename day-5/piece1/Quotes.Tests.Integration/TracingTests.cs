@@ -148,6 +148,50 @@ public sealed class TracingTests(SqlServerContainerFixture sqlServer)
     }
 
     [Fact]
+    public async Task GetCollectionQuotes_UsesTwoSqlQueriesWhateverTheCollectionSize()
+    {
+        // Regression (Day 5): this endpoint used to fetch each quote in a
+        // loop, one query per item (N+1). The trace is the evidence, so the
+        // test counts SQL spans in the request's trace.
+        // Arrange: 20 quotes, added to the collection in reverse ID order.
+        var spans = new List<Activity>();
+        await using var factory = CreateFactory(spans);
+        var client = factory.CreateClient();
+        var user = await TestData.SeedUserAsync(factory, Email, Password);
+
+        var quoteIds = new List<int>();
+        for (var i = 1; i <= 20; i++)
+            quoteIds.Add((await TestData.SeedQuoteAsync(
+                factory, $"Author {i}", $"Quote text {i}", user.Id.ToString())).Id);
+        quoteIds.Reverse();
+
+        var collection = await TestData.SeedCollectionAsync(
+            factory, "Trace test", user.Id, [.. quoteIds]);
+        lock (spans) spans.Clear(); // ignore spans from seeding
+
+        // Act
+        var response = await client.GetAsync($"/api/collections/{collection.Id}/quotes");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var returnedIds = (await response.Content.ReadFromJsonAsync<List<IdDto>>())!
+            .Select(q => q.Id);
+        returnedIds.Should().Equal(quoteIds, "quotes come back in collection order");
+
+        var traceId = response.Headers.GetValues(LogTemplates.TraceIdHeader).Single();
+        var request = await WaitForSpanAsync(spans, s =>
+            s.Kind == ActivityKind.Server && s.TraceId.ToHexString() == traceId);
+
+        var sqlSpans = Snapshot(spans)
+            .Where(s => s.TraceId == request.TraceId && s.Source.Name == EfCoreSource)
+            .ToList();
+        sqlSpans.Should().HaveCount(2,
+            "one query loads the collection, one loads all its quotes (not one per item)");
+    }
+
+    private sealed record IdDto(int Id);
+
+    [Fact]
     public async Task RefreshWithReusedToken_TagsReusedStatusAndRecordsReuseEvent()
     {
         // Arrange
