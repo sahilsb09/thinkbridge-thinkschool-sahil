@@ -1,0 +1,11 @@
+{
+  "emailReceivers": [
+    {
+      "name": "Email0_-EmailAction-",
+      "status": "Enabled"
+    }
+  ],
+  "enabled": true,
+  "name": "ag-quotes-email",
+  "shortName": "quotes-email"
+}
