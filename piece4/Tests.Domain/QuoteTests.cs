@@ -69,6 +69,26 @@ public class QuoteTests
             error => error.Field == nameof(Quote.Text));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(Quote.AuthorMaxLength)]
+    public void Create_WithAuthorAtLengthLimit_ReturnsQuote(int length)
+    {
+        var result = Quote.Create(new string('A', length), "A meaningful quote.");
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(Quote.TextMaxLength)]
+    public void Create_WithTextAtLengthLimit_ReturnsQuote(int length)
+    {
+        var result = Quote.Create("Albert Einstein", new string('A', length));
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
     [Fact]
     public void Create_TrimsAuthorAndText()
     {

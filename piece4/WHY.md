@@ -1,14 +1,12 @@
 # Why a Rich Quote Model?
 
-The original `Quote` entity was an anemic model. It contained only properties with public setters and had no business rules. This meant any part of the application could create an invalid quote or modify its data without following validation rules.
+The original `Quote` entity was anemic: public setters and no business rules. Any code could create an invalid quote or change its data without any validation.
 
-The rich model moves these rules inside the `Quote` entity. The static factory method `Quote.Create(author, text)` validates the author (1–200 characters) and text (1–1000 characters). 
+The rich model moves these rules inside the `Quote` entity. The static factory method `Quote.Create(author, text)` validates the author (1–200 characters) and text (1–1000 characters).
 It returns either a valid quote or domain errors through `QuoteCreateResult`.
 
-Private setters prevent other parts of the application from directly modifying the author or text after creation. The `MarkAsDeleted()` method provides a controlled way to change the quote's lifecycle without physically deleting the record.
+The sharpest example is editing. Imagine a developer adds `PUT /api/quotes/{id}` that replaces a quote's text. With the anemic model, `quote.Text = newText` compiles, and even perfectly valid replacement text, within 1–1000 characters, silently changes words users already saved in their collections. With the rich model, that line does not compile: `Text` has a private setter and no method changes it, so any replacement is prohibited, valid or not. The only path is soft-deleting the quote and creating a new one.
 
-For example, imagine a developer adds an edit endpoint that accidentally changes an existing quote's text to an empty string. With the anemic model, this change could succeed unless the endpoint repeated the correct validation. With the rich model, the assignment is prevented because the `Text` property has a private setter.
-
-Soft deletion also preserves the original database record while the EF Core global query filter hides deleted quotes from normal queries.
+The `MarkAsDeleted()` method is the only allowed change: it sets a flag instead of deleting the row. The EF Core global query filter then hides deleted quotes from normal queries, while the database still keeps the record.
 
 Overall, the rich model keeps business rules in one place, protects data integrity, and makes the application easier to maintain.
