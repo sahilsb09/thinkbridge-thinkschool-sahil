@@ -27,6 +27,10 @@ param sqlAdminPassword string
 @description('Base64 HS256 signing key for the API\'s own JWTs (32+ bytes)')
 param jwtSigningKey string
 
+@secure()
+@description('Password of the smoke-test user (test@example.com). Empty: no user is seeded')
+param seedUserPassword string = ''
+
 var abbrs = loadJsonContent('./abbreviations.json')
 var resourceToken = uniqueString(subscription().id, resourceGroup().id, location)
 
@@ -168,7 +172,7 @@ module quotesApi 'br/public:avm/res/app/container-app:0.8.0' = {
     // Stored encrypted in the app's configuration; read by env vars below
     // through secretRef. Never visible in 'az containerapp show'.
     secrets: {
-      secureList: [
+      secureList: concat([
         {
           name: 'db-conn'
           value: sqlConnectionString
@@ -177,7 +181,12 @@ module quotesApi 'br/public:avm/res/app/container-app:0.8.0' = {
           name: 'jwt-key'
           value: jwtSigningKey
         }
-      ]
+      ], empty(seedUserPassword) ? [] : [
+        {
+          name: 'seed-user-password'
+          value: seedUserPassword
+        }
+      ])
     }
     containers: [
       {
@@ -187,7 +196,7 @@ module quotesApi 'br/public:avm/res/app/container-app:0.8.0' = {
           cpu: json('0.5')
           memory: '1.0Gi'
         }
-        env: [
+        env: concat([
           {
             name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
             value: monitoring.outputs.applicationInsightsConnectionString
@@ -211,7 +220,13 @@ module quotesApi 'br/public:avm/res/app/container-app:0.8.0' = {
             name: 'Jwt__SigningKey'
             secretRef: 'jwt-key'
           }
-        ]
+        ], empty(seedUserPassword) ? [] : [
+          // Day 5 Task 7: lets the smoke test log in to the deployed API.
+          {
+            name: 'SeedUser__Password'
+            secretRef: 'seed-user-password'
+          }
+        ])
         // Kestrel starts listening only after the startup migrations, so the
         // startup probe allows up to ~160 s (10 s + 10 x 15 s) before liveness
         // takes over. Liveness never touches the database (Task 2 design).

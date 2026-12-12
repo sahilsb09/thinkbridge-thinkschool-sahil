@@ -1,0 +1,102 @@
+Smoke test of https://quotes-api.wittysky-c3ed2bf4.centralindia.azurecontainerapps.io
+Started 2026-12-12 08:27:38 +05:30
+
+0    PASS 200      171 ms  GET /health/live
+1    PASS 200       17 ms  GET /health
+2    PASS 200       11 ms  GET /health/live
+3    PASS 200       47 ms  GET /api/quotes?page=1&size=10
+4    PASS 400       74 ms  GET /api/quotes?page=0&size=10
+5    PASS 404       23 ms  GET /api/quotes/999999
+6    PASS 401       22 ms  POST /api/quotes
+7    PASS 401       49 ms  POST /api/quotes
+8    PASS 401       14 ms  DELETE /api/quotes/1
+9    PASS 201       75 ms  POST /api/collections
+10   PASS 200      131 ms  GET /api/collections/3
+11   PASS 200       54 ms  GET /api/collections/3/quotes
+12   PASS 404       30 ms  POST /api/collections/3/items
+13   PASS 404       25 ms  DELETE /api/collections/3/items/999999
+14   PASS 400       19 ms  POST /api/collections
+15   PASS 404       39 ms  GET /api/collections/999999
+16   PASS 401       51 ms  POST /api/auth/login
+17   PASS 401       52 ms  POST /api/auth/refresh
+18   PASS 204       81 ms  POST /api/auth/logout
+19   PASS 404       10 ms  GET /
+20   PASS 401      456 ms  POST /api/auth/login
+21   PASS 200      604 ms  POST /api/auth/login
+22   PASS 403       84 ms  POST /api/quotes
+23   PASS 404       48 ms  DELETE /api/quotes/999999
+24   PASS 200       62 ms  POST /api/auth/refresh
+25   PASS 401       74 ms  POST /api/auth/refresh
+26   PASS 401       37 ms  POST /api/auth/refresh
+27   PASS 200      444 ms  POST /api/auth/login
+28   PASS 204       27 ms  POST /api/auth/logout
+29   PASS 401       23 ms  POST /api/auth/refresh
+
+Summary: 30 passed, 0 failed, 30 checks
+Created collection id: 3 (test data left in the database)
+
+
+Step Result Expected Actual  Ms Request                                TraceId                         
+---- ------ -------- ------  -- -------                                -------                         
+0    PASS        200    200 171 GET /health/live                       0394ca5366cb27352ebeee8eaf42bda7
+1    PASS        200    200  17 GET /health                            0710786b27dcdd78b1a15460e2d0ca02
+2    PASS        200    200  11 GET /health/live                       01b2c0fea0dc8b7834408ad8c3318a4d
+3    PASS        200    200  47 GET /api/quotes?page=1&size=10         fd6d51b7ecde78e33dfa96325e5f8be5
+4    PASS        400    400  74 GET /api/quotes?page=0&size=10         cf54036eeba1aaea27965a5f414162ec
+5    PASS        404    404  23 GET /api/quotes/999999                 dda80a5cc610344dded2c797e446ae2d
+6    PASS        401    401  22 POST /api/quotes                       cd4ffaa885fffe25adab340fac9edfaf
+7    PASS        401    401  49 POST /api/quotes                       4df556fcfe9a553d7bab089a1283063e
+8    PASS        401    401  14 DELETE /api/quotes/1                   a53047181801a12295b05c9347df6b57
+9    PASS        201    201  75 POST /api/collections                  4c4da1a3746da60a9e057a6b0f2ba88b
+10   PASS        200    200 131 GET /api/collections/3                 b3b3ff2c42ebb1e03b19d8059c195980
+11   PASS        200    200  54 GET /api/collections/3/quotes          776efa5689b6f7fb46091c979028cf6f
+12   PASS        404    404  30 POST /api/collections/3/items          88cd3482916a7b14616eea6e6bbd7b10
+13   PASS        404    404  25 DELETE /api/collections/3/items/999999 54dbeff1ac0a01882f4af58c64faf0bb
+14   PASS        400    400  19 POST /api/collections                  a8e165e5654515014f29cad11399ce5c
+15   PASS        404    404  39 GET /api/collections/999999            50c19eeef780d11edf36bec4405114cc
+16   PASS        401    401  51 POST /api/auth/login                   a52cd97eedb91ade731826d12f7e604d
+17   PASS        401    401  52 POST /api/auth/refresh                 57fc6fefef68136ed033d36c5653b463
+18   PASS        204    204  81 POST /api/auth/logout                  c05c9f08aa6a429ed0c0956ce662a3b9
+19   PASS        404    404  10 GET /                                  189cb1d0cd186d174b1f96cc782be860
+20   PASS        401    401 456 POST /api/auth/login                   2f9cb4cafe11841721f3c24ea305a7e8
+21   PASS        200    200 604 POST /api/auth/login                   ecbe59f5aa48bf4a1f144cb5543a0fd1
+22   PASS        403    403  84 POST /api/quotes                       041ae035d60bbc1d69c1eef43b79d580
+23   PASS        404    404  48 DELETE /api/quotes/999999              bd668ae447e869b73a91f8904f803224
+24   PASS        200    200  62 POST /api/auth/refresh                 3913754ff84790e7d683bb7beb3f7b3d
+25   PASS        401    401  74 POST /api/auth/refresh                 1e5da739eac507a571889e0c2c108f0f
+26   PASS        401    401  37 POST /api/auth/refresh                 b8fcce5b8c1866a85411d4098c05c393
+27   PASS        200    200 444 POST /api/auth/login                   c2cdaee5b295e4cee11f2b4505e55251
+28   PASS        204    204  27 POST /api/auth/logout                  abef01c76374e443732bcc9990c2f7e5
+29   PASS        401    401  23 POST /api/auth/refresh                 c4c21b7875b5520369183cdc3f84953d
+
+Response bodies (first 70 characters):
+0    200   Healthy
+1    200   Healthy
+2    200   Healthy
+3    200   []
+4    400   {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"...
+5    404   
+6    401   
+7    401   
+8    401   
+9    201   {"id":3,"name":"Smoke test 20261212-082739","ownerId":1,"items":[]}
+10   200   {"id":3,"name":"Smoke test 20261212-082739","ownerId":1,"items":[]}
+11   200   []
+12   404   "Quote not found."
+13   404   {"error":"Quote not found in this collection."}
+14   400   {"error":"Collection name must be between 3 and 80 characters."}
+15   404   "Collection not found."
+16   401   
+17   401   
+18   204   
+19   404   
+20   401   
+21   200   {"access_token":"<redacted>","refresh_token":"<redacted>","expires_in"...
+22   403   
+23   404   
+24   200   {"access_token":"<redacted>","refresh_token":"<redacted>","expires_in"...
+25   401   
+26   401   
+27   200   {"access_token":"<redacted>","refresh_token":"<redacted>","expires_in"...
+28   204   
+29   401   

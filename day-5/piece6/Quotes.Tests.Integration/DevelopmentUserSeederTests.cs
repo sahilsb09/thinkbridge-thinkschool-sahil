@@ -107,4 +107,37 @@ public sealed class DevelopmentUserSeederTests(SqlServerContainerFixture sqlServ
         // Assert
         login.StatusCode.Should().Be(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task NonDevelopmentStartup_WithSeedPassword_SeedsSmokeTestUser()
+    {
+        // Arrange: "Testing" stands in for any non-Development environment,
+        // e.g. the deployed app with the seed-user-password secret set.
+        await using var factory = new QuotesApiFactory(
+            sqlServer.CreateDatabaseConnectionString(),
+            settings: new Dictionary<string, string> { ["SeedUser:Password"] = SeedPassword });
+        var client = factory.CreateClient();
+
+        // Act
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = SeedEmail, password = SeedPassword });
+
+        // Assert
+        login.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task NonDevelopmentStartup_WithoutSeedPassword_SeedsNoUser()
+    {
+        // Arrange
+        await using var factory = new QuotesApiFactory(sqlServer.CreateDatabaseConnectionString());
+        var client = factory.CreateClient();
+
+        // Act
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = SeedEmail, password = SeedPassword });
+
+        // Assert
+        login.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }

@@ -37,6 +37,10 @@ param sqlAdminPassword string
 @description('Base64 HS256 signing key for the API\'s own JWTs (32+ bytes)')
 param jwtSigningKey string
 
+@secure()
+@description('Password of the smoke-test user (test@example.com). Empty: no user is seeded')
+param seedUserPassword string = ''
+
 // Tags that should be applied to all resources.
 // 
 // Note that 'azd-service-name' tags should be applied separately to service host resources.
@@ -66,6 +70,7 @@ module resources 'resources.bicep' = {
     containerAppsEnvironmentResourceGroup: containerAppsEnvironmentResourceGroup
     sqlAdminPassword: sqlAdminPassword
     jwtSigningKey: jwtSigningKey
+    seedUserPassword: seedUserPassword
   }
 }
 output AZURE_CONTAINER_REGISTRY_ENDPOINT string = resources.outputs.AZURE_CONTAINER_REGISTRY_ENDPOINT
