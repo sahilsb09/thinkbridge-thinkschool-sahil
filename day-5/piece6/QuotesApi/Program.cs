@@ -161,6 +161,26 @@ try
             "Demo collection {CollectionId} ready: GET /api/collections/{CollectionId}/quotes",
             demoCollectionId, demoCollectionId);
     }
+    else
+    {
+        // Day 5 Task 7: outside Development, the same test user is seeded
+        // only when SeedUser:Password is set (a Container App secret), so the
+        // smoke test can log in to the deployed API. Without the secret,
+        // production has no users and nothing changes.
+        await using var scope = app.Services.CreateAsyncScope();
+        var seedUser = scope.ServiceProvider
+            .GetRequiredService<IOptions<SeedUserOptions>>().Value;
+
+        if (!string.IsNullOrWhiteSpace(seedUser.Password))
+        {
+            await DevelopmentUserSeeder.SeedAsync(
+                scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+                seedUser,
+                app.Lifetime.ApplicationStopping);
+
+            Log.Information("Smoke-test user seeded (SeedUser:Password is set)");
+        }
+    }
 
     // /health: the app AND its database. 200 "Healthy" or 503 "Unhealthy".
     // Use it to confirm the real app is running and connected.
