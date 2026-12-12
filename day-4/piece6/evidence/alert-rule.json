@@ -1,0 +1,62 @@
+{
+  "actions": {
+    "actionGroups": [
+      "/subscriptions/<subscription-id>/resourceGroups/rg-quotes-dev/providers/microsoft.insights/actiongroups/ag-quotes-email"
+    ],
+    "customProperties": {}
+  },
+  "autoMitigate": false,
+  "checkWorkspaceAlertsStorageConfigured": null,
+  "createdWithApiVersion": "2026-03-01",
+  "criteria": {
+    "allOf": [
+      {
+        "dimensions": [],
+        "failingPeriods": {
+          "minFailingPeriodsToAlert": 1,
+          "numberOfEvaluationPeriods": 1
+        },
+        "metricMeasureColumn": "duration",
+        "metricName": null,
+        "operator": "GreaterThan",
+        "query": "requests\r\n| where name startswith \"POST /api/quotes\"",
+        "resourceIdColumn": "",
+        "threshold": 500.0,
+        "timeAggregation": "Average"
+      }
+    ]
+  },
+  "description": "",
+  "displayName": "Slow POST",
+  "enabled": true,
+  "etag": null,
+  "evaluationFrequency": "0:05:00",
+  "id": "/subscriptions/<subscription-id>/resourceGroups/rg-quotes-dev/providers/microsoft.insights/scheduledqueryrules/Slow POST",
+  "isLegacyLogAnalyticsRule": null,
+  "isWorkspaceAlertsStorageConfigured": null,
+  "kind": "LogAlert",
+  "location": "centralindia",
+  "muteActionsDuration": null,
+  "name": "Slow POST",
+  "overrideQueryTimeRange": null,
+  "resourceGroup": "rg-quotes-dev",
+  "scopes": [
+    "/subscriptions/<subscription-id>/resourceGroups/rg-quotes-dev/providers/microsoft.insights/components/appi-quotes-dev"
+  ],
+  "severity": 2,
+  "skipQueryValidation": null,
+  "systemData": {
+    "createdAt": "2026-12-10T13:20:42.089810+00:00",
+    "createdBy": "<redacted>",
+    "createdByType": "User",
+    "lastModifiedAt": "2026-12-10T13:20:54.354184+00:00",
+    "lastModifiedBy": "<redacted>",
+    "lastModifiedByType": "User"
+  },
+  "tags": {},
+  "targetResourceTypes": [
+    "microsoft.insights/components"
+  ],
+  "type": "Microsoft.Insights/scheduledQueryRules",
+  "windowSize": "0:05:00"
+}

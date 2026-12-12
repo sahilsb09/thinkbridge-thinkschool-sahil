@@ -1,0 +1,49 @@
+name: Day 3 SQL Server Integration Tests
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - "day-3/piece6/**"
+      - ".github/workflows/day3-sqlserver-tests.yml"
+  pull_request:
+    branches: [master, main]
+    paths:
+      - "day-3/piece6/**"
+      - ".github/workflows/day3-sqlserver-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  sqlserver-integration-tests:
+    # Ubuntu runners ship with Docker, which Testcontainers needs.
+    # No database service is declared here: the test fixture starts
+    # SQL Server 2022 itself and removes it when the run ends.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Optional: pull the image in its own step so the log shows how long
+      # the download takes, separately from the tests themselves.
+      - name: Pull SQL Server 2022 image
+        run: docker pull mcr.microsoft.com/mssql/server:2022-latest
+
+      - name: Restore
+        run: dotnet restore day-3/piece6/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj
+
+      - name: Run unit tests
+        run: dotnet test day-3/piece6/Quotes.Tests.Unit/Quotes.Tests.Unit.csproj --configuration Release
+
+      - name: Run integration tests against SQL Server (Testcontainers)
+        run: >
+          dotnet test day-3/piece6/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj
+          --configuration Release
+          --no-restore
+          --logger "console;verbosity=normal"

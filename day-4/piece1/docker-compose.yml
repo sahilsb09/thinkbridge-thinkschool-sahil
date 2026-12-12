@@ -1,0 +1,17 @@
+# Local development database for QuotesApi.
+# Start:  docker compose up -d     Stop: docker compose down
+# The password is for this local container only; it matches
+# QuotesApi/appsettings.Development.json. Never reuse it anywhere real.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Local_Dev_Only_Pa55"
+    ports:
+      - "1433:1433"
+    volumes:
+      - quotes-sqlserver-data:/var/opt/mssql
+
+volumes:
+  quotes-sqlserver-data:

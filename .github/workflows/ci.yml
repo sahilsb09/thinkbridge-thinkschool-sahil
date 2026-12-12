@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  # This job name is the status check that branch protection on `main` requires.
+  build-and-test:
+    # Ubuntu runners ship with Docker, which the Testcontainers SQL Server tests need.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: day-5/piece6
+
+    env:
+      COVERAGE_THRESHOLD: 80
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      # A failing test makes this step exit non-zero, which fails the job.
+      # LogFilePrefix gives each test project its own .trx file instead of all
+      # three overwriting one test-results.trx.
+      - name: Test
+        run: >
+          dotnet test --no-build --configuration Release
+          --logger "trx;LogFilePrefix=test-results"
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults
+
+      # Builds the container image the SDK way (no Dockerfile), using the
+      # Container* properties in QuotesApi.csproj, and loads it into the
+      # runner's Docker. Fails the job if the image can't be built.
+      - name: Build container image
+        run: |
+          dotnet publish QuotesApi --os linux --arch x64 /t:PublishContainer
+          docker image inspect quotes-api:0.1.0 --format 'Built {{index .RepoTags 0}}: {{.Size}} bytes, user {{.Config.User}}, ports {{json .Config.ExposedPorts}}'
+
+      # Each test project writes its own coverage file; merge them into one report.
+      - name: Merge coverage reports
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator \
+            -reports:"TestResults/**/coverage.cobertura.xml" \
+            -targetdir:"CoverageReport" \
+            -reporttypes:"Cobertura;HtmlInline;JsonSummary;MarkdownSummaryGithub"
+
+      # if: always() so the reports are still uploaded when tests fail.
+      - name: Upload test results
+        id: upload-tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: day-5/piece6/TestResults/**/*.trx
+          if-no-files-found: warn
+
+      - name: Upload coverage report
+        id: upload-coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: day-5/piece6/CoverageReport
+          if-no-files-found: warn
+
+      # Writes links to this run and its reports, plus the coverage table,
+      # onto the run's summary page (and prints the links in the log).
+      - name: Publish report links and coverage summary
+        if: always()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COVERAGE_URL: ${{ steps.upload-coverage.outputs.artifact-url }}
+          TESTS_URL: ${{ steps.upload-tests.outputs.artifact-url }}
+        run: |
+          echo "CI run:          $RUN_URL"
+          echo "Coverage report: ${COVERAGE_URL:-not uploaded}"
+          echo "Test results:    ${TESTS_URL:-not uploaded}"
+          {
+            echo "## Reports"
+            echo ""
+            echo "| Report | Link |"
+            echo "|---|---|"
+            echo "| CI run | [Open run]($RUN_URL) |"
+            if [ -n "$COVERAGE_URL" ]; then
+              echo "| Coverage report (HTML, zip) | [Download coverage-report]($COVERAGE_URL) |"
+            fi
+            if [ -n "$TESTS_URL" ]; then
+              echo "| Test results (.trx, zip) | [Download test-results]($TESTS_URL) |"
+            fi
+            echo ""
+            if [ -f CoverageReport/SummaryGithub.md ]; then
+              cat CoverageReport/SummaryGithub.md
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce minimum line coverage
+        run: |
+          coverage=$(jq '.summary.linecoverage' CoverageReport/Summary.json)
+          echo "Line coverage: ${coverage}% (minimum ${COVERAGE_THRESHOLD}%)"
+          if awk -v c="$coverage" -v t="$COVERAGE_THRESHOLD" 'BEGIN { exit !(c < t) }'; then
+            echo "::error::Line coverage ${coverage}% is below the ${COVERAGE_THRESHOLD}% minimum"
+            exit 1
+          fi

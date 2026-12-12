@@ -29,6 +29,9 @@ public static class InfrastructureExtensions
 
         services.AddScoped<ICollectionRepository, CollectionRepository>();
 
+        // Depends on IClock, so tests can swap in a FakeClock through DI.
+        services.AddScoped<CollectionService>();
+
         services.AddProblemDetails();
 
         return services;

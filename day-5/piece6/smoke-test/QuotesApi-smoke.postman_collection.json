@@ -1,0 +1,277 @@
+{
+  "info": {
+    "name": "QuotesApi smoke test (Day 5 Task 7)",
+    "description": "Smoke test of the deployed QuotesApi. Run the whole collection in order with the Collection Runner.\n\nBefore running: Variables tab -> set the CURRENT value of seedPassword to the smoke-test user's password (azd env get-value SEED_USER_PASSWORD). Current values stay on your machine; never put the password in the initial value.\n\nEvery request also checks that the response carries an X-Trace-Id header (searchable in App Insights as operation_Id).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://quotes-api.wittysky-c3ed2bf4.centralindia.azurecontainerapps.io" },
+    { "key": "seedEmail", "value": "test@example.com" },
+    { "key": "seedPassword", "value": "" },
+    { "key": "collectionId", "value": "" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refresh1", "value": "" },
+    { "key": "refresh2", "value": "" },
+    { "key": "refresh3", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response has X-Trace-Id header', () => pm.response.to.have.header('X-Trace-Id'));",
+          "console.log(pm.info.requestName, '->', pm.response.code, pm.response.responseTime + ' ms', 'trace', pm.response.headers.get('X-Trace-Id'));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Health",
+      "item": [
+        {
+          "name": "01 GET /health/live (may include cold start)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK: process is up', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/health/live" }
+        },
+        {
+          "name": "02 GET /health (app + Azure SQL)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('Body is Healthy', () => pm.expect(pm.response.text()).to.eql('Healthy'));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "2 Quotes (anonymous)",
+      "item": [
+        {
+          "name": "03 GET /api/quotes page 1",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('Body is a JSON array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quotes?page=1&size=10" }
+        },
+        {
+          "name": "04 GET /api/quotes page 0 (invalid)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quotes?page=0&size=10" }
+        },
+        {
+          "name": "05 GET /api/quotes/999999 (unknown)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quotes/999999" }
+        },
+        {
+          "name": "06 POST /api/quotes without token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"author\":\"Smoke\",\"text\":\"Smoke test quote\"}" },
+            "url": "{{baseUrl}}/api/quotes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Collections",
+      "item": [
+        {
+          "name": "07 POST /api/collections (no token!)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created (even without a token: a finding)', () => pm.response.to.have.status(201));",
+            "const id = pm.response.json().id;",
+            "pm.test('Response has an id', () => pm.expect(id).to.be.a('number'));",
+            "pm.collectionVariables.set('collectionId', id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":\"Postman smoke {{$timestamp}}\",\"ownerId\":1}" },
+            "url": "{{baseUrl}}/api/collections"
+          }
+        },
+        {
+          "name": "08 GET /api/collections/{id}",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK: read back from Azure SQL', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/collections/{{collectionId}}" }
+        },
+        {
+          "name": "09 GET /api/collections/{id}/quotes",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/collections/{{collectionId}}/quotes" }
+        },
+        {
+          "name": "10 POST /api/collections name too short",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":\"ab\",\"ownerId\":1}" },
+            "url": "{{baseUrl}}/api/collections"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 Auth (logged in)",
+      "item": [
+        {
+          "name": "11 POST /api/auth/login wrong password",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{seedEmail}}\",\"password\":\"wrong-password\"}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "12 POST /api/auth/login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('Has access_token and refresh_token', () => {",
+            "  pm.expect(body.access_token).to.be.a('string').and.not.empty;",
+            "  pm.expect(body.refresh_token).to.be.a('string').and.not.empty;",
+            "});",
+            "pm.collectionVariables.set('accessToken', body.access_token);",
+            "pm.collectionVariables.set('refresh1', body.refresh_token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{seedEmail}}\",\"password\":\"{{seedPassword}}\"}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "13 POST /api/quotes with login token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "// Token accepted (not 401), but a login token has no 'quotes.write' scope.",
+            "pm.test('403 Forbidden: login token lacks quotes.write scope', () => pm.response.to.have.status(403));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"author\":\"Smoke\",\"text\":\"Smoke test quote\"}" },
+            "url": "{{baseUrl}}/api/quotes"
+          }
+        },
+        {
+          "name": "14 DELETE /api/quotes/999999 with login token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404 Not Found: token accepted, handler ran', () => pm.response.to.have.status(404));"
+          ] } }],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/quotes/999999"
+          }
+        },
+        {
+          "name": "15 POST /api/auth/refresh (rotate)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('New refresh token differs from the old one', () => pm.expect(body.refresh_token).to.not.eql(pm.collectionVariables.get('refresh1')));",
+            "pm.collectionVariables.set('refresh2', body.refresh_token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"refresh_token\":\"{{refresh1}}\"}" },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "16 POST /api/auth/refresh reuse old token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('401: reuse detected', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"refresh_token\":\"{{refresh1}}\"}" },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "17 POST /api/auth/refresh new token after reuse",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('401: whole token family revoked', () => pm.response.to.have.status(401));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"refresh_token\":\"{{refresh2}}\"}" },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "18 POST /api/auth/login again",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('refresh3', pm.response.json().refresh_token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{seedEmail}}\",\"password\":\"{{seedPassword}}\"}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "19 POST /api/auth/logout",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"refresh_token\":\"{{refresh3}}\"}" },
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "20 POST /api/auth/refresh after logout",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('401: logged-out token rejected', () => pm.response.to.have.status(401));",
+            "// Clear tokens so they are not left in the collection's variables.",
+            "['accessToken','refresh1','refresh2','refresh3'].forEach(k => pm.collectionVariables.set(k, ''));"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"refresh_token\":\"{{refresh3}}\"}" },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,27 @@
+
+# .NET build output
 **/bin/
 **/obj/
+
+# Database files
 **/orders.db
+**/quotes.db
+*.db
 **/*.db-shm
 **/*.db-wal
+*.db-shm
+*.db-wal
+
+# Visual Studio
 .vs/
-**/quotes.db
+**/.vs/
+
+# Test results
+**/TestResults/
+
+# User-specific IDE files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates

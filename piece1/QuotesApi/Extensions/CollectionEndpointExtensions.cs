@@ -2,7 +2,7 @@
 using QuotesApi.Contracts;
 using QuotesApi.Models;
 using QuotesApi.Repositories;
-using QuotesApi.Abstractions;
+using QuotesApi.Services;
 
 namespace QuotesApi.Extensions;
 
@@ -124,54 +124,38 @@ group.MapGet("/{id:int}", async (
 
 
 // POST /api/collections/{id}/items
+// The work happens in CollectionService, which gets IClock from DI.
 group.MapPost("/{id:int}/items", async (
     int id,
     AddCollectionItemRequest request,
-    ICollectionRepository repository,
-    IQuoteRepository quoteRepository,
-    IClock clock,
+    CollectionService collectionService,
     CancellationToken cancellationToken) =>
 {
-    var collection = await repository.GetByIdAsync(
-        id, cancellationToken);
-
-    if (collection is null)
-        return Results.NotFound("Collection not found.");
-
-    var quote = await quoteRepository.GetByIdAsync(
-        request.QuoteId, cancellationToken);
-
-    if (quote is null)
-        return Results.NotFound("Quote not found.");
-
-    try
-    {
-        // Business rules are enforced inside the aggregate root.
-        // collection.AddItem(request.QuoteId);
-        collection.AddItem(
-    request.QuoteId,
-    clock.UtcNow.UtcDateTime);
-    }
-    catch (ArgumentException exception)
-    {
-        return Results.Problem(
-            title: "Invalid collection item",
-            detail: exception.Message,
-            statusCode: StatusCodes.Status400BadRequest);
-    }
-    catch (InvalidOperationException exception)
-    {
-        return Results.Problem(
-            title: "Collection invariant violated",
-            detail: exception.Message,
-            statusCode: StatusCodes.Status400BadRequest);
-    }
-
-    await repository.UpdateAsync(
-        collection,
+    var result = await collectionService.AddItemAsync(
+        id,
+        request.QuoteId,
         cancellationToken);
 
-    return Results.Ok(collection);
+    return result.Status switch
+    {
+        AddCollectionItemStatus.CollectionNotFound =>
+            Results.NotFound("Collection not found."),
+
+        AddCollectionItemStatus.QuoteNotFound =>
+            Results.NotFound("Quote not found."),
+
+        AddCollectionItemStatus.InvalidItem => Results.Problem(
+            title: "Invalid collection item",
+            detail: result.Error,
+            statusCode: StatusCodes.Status400BadRequest),
+
+        AddCollectionItemStatus.InvariantViolated => Results.Problem(
+            title: "Collection invariant violated",
+            detail: result.Error,
+            statusCode: StatusCodes.Status400BadRequest),
+
+        _ => Results.Ok(result.Collection)
+    };
 });
 
 // DELETE /api/collections/{id}/items/{quoteId}
