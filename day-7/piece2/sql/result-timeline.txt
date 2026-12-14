@@ -1,0 +1,38 @@
+﻿Changed database context to 'QuotesSqlLab'.
+AuthorId|Author|QuoteId|CreatedAt|RunningCount|PreviousAt|DaysSincePrevious|Text
+--------|------|-------|---------|------------|----------|-----------------|----
+1|Ada Brooks|2|2026-03-04 10:00:00|1|NULL|NULL|A clear name saves an hour of comments.
+1|Ada Brooks|3|2026-05-18 14:30:00|2|2026-03-04 10:00:00|75|Measure first, then argue.
+1|Ada Brooks|4|2026-07-22 08:15:00|3|2026-05-18 14:30:00|65|The bug is usually one layer below where you are looking.
+1|Ada Brooks|5|2026-09-09 16:45:00|4|2026-07-22 08:15:00|49|Write the test you wish you had last week.
+1|Ada Brooks|6|2026-11-01 11:00:00|5|2026-09-09 16:45:00|53|Simple is a decision, not an accident.
+1|Ada Brooks|1|2026-12-12 09:00:00|6|2026-11-01 11:00:00|41|Ship the small thing today; polish it tomorrow.
+2|Bilal Khan|7|2026-01-15 09:00:00|1|NULL|NULL|Good logs answer questions you have not asked yet.
+2|Bilal Khan|8|2026-04-02 13:00:00|2|2026-01-15 09:00:00|77|Every retry needs a limit.
+2|Bilal Khan|9|2026-06-20 10:30:00|3|2026-04-02 13:00:00|79|Read the error message twice before searching it.
+2|Bilal Khan|10|2026-10-05 17:00:00|4|2026-06-20 10:30:00|107|Cache what is expensive, not what is easy.
+2|Bilal Khan|11|2026-12-08 12:00:00|5|2026-10-05 17:00:00|64|Deploy on a Tuesday, not a Friday.
+3|Chen Wei|12|2026-02-11 09:45:00|1|NULL|NULL|An index is a promise about how you will read.
+3|Chen Wei|14|2026-05-30 11:10:00|2|2026-02-11 09:45:00|108|Rows you did not ask for still cost you.
+3|Chen Wei|15|2026-08-14 09:00:00|3|2026-05-30 11:10:00|76|A plan you cannot explain is a plan you cannot trust.
+3|Chen Wei|16|2026-10-28 14:00:00|4|2026-08-14 09:00:00|75|Fewer round trips beat faster round trips.
+3|Chen Wei|13|2026-12-11 15:20:00|5|2026-10-28 14:00:00|44|Name the join before you write it.
+4|Diya Patel|17|2026-03-21 08:00:00|1|NULL|NULL|Defaults are decisions someone else made for you.
+4|Diya Patel|18|2026-09-30 19:00:00|2|2026-03-21 08:00:00|193|Make the wrong thing hard to do.
+4|Diya Patel|19|2026-12-10 08:00:00|3|2026-09-30 19:00:00|71|Two clocks never agree; pick one.
+4|Diya Patel|20|2026-12-10 08:00:00|4|2026-12-10 08:00:00|0|When timestamps tie, decide who wins on purpose.
+5|Elena Rossi|21|2026-01-08 10:00:00|1|NULL|NULL|Start with the question the report must answer.
+5|Elena Rossi|22|2026-06-06 12:00:00|2|2026-01-08 10:00:00|149|Totals that do not add up are a join problem.
+5|Elena Rossi|23|2026-11-19 09:30:00|3|2026-06-06 12:00:00|166|Filter early, join late.
+6|Farid Haddad|24|2026-02-27 16:00:00|1|NULL|NULL|Secrets belong in a vault, not in a repo.
+6|Farid Haddad|26|2026-07-07 07:07:00|2|2026-02-27 16:00:00|130|Rotate keys before you have to.
+6|Farid Haddad|25|2026-12-03 10:15:00|3|2026-07-07 07:07:00|149|Least privilege is a habit, not a setting.
+7|Grace Okafor|27|2026-04-25 11:00:00|1|NULL|NULL|Small pull requests get real reviews.
+7|Grace Okafor|28|2026-11-27 15:45:00|2|2026-04-25 11:00:00|216|Leave the code a little clearer than you found it.
+8|Hiro Tanaka|30|2026-05-05 09:00:00|1|NULL|NULL|Every queue needs someone watching its length.
+8|Hiro Tanaka|29|2026-09-12 13:30:00|2|2026-05-05 09:00:00|130|Timeouts are features.
+9|Isla Murphy|31|2026-10-10 10:10:00|1|NULL|NULL|Document the why; the code already shows the what.
+10|Jonas Berg|32|2026-08-01 08:30:00|1|NULL|NULL|Backups you have not restored are only hopes.
+11|Kavya Rao|33|2026-11-11 11:11:00|1|NULL|NULL|Ask what happens when the list is empty.
+
+(33 rows affected)
