@@ -1,0 +1,30 @@
+# Local development services for QuotesApi.
+# Start:  docker compose up -d     Stop: docker compose down
+services:
+  # The password is for this local container only. The API gets the matching
+  # connection string from user secrets (ConnectionStrings:QuotesDb), not from
+  # appsettings. Never reuse it anywhere real.
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Local_Dev_Only_Pa55"
+    ports:
+      - "1433:1433"
+    volumes:
+      - quotes-sqlserver-data:/var/opt/mssql
+
+  # Trace viewer. UI: http://localhost:18888
+  # The API sends traces to it over OTLP at http://localhost:4317
+  # (set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 when running the API).
+  # Anonymous access is for local use only.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "18888:18888"   # dashboard UI
+      - "4317:18889"    # OTLP gRPC receiver
+
+volumes:
+  quotes-sqlserver-data:
