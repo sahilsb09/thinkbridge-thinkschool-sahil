@@ -34,6 +34,30 @@ public sealed class LoggingTests(SqlServerContainerFixture sqlServer)
         response.Headers.GetValues(LogTemplates.TraceIdHeader).Single();
 
     [Fact]
+    public async Task OverlappingHosts_KeepRequestLogsSeparate()
+    {
+        var firstSink = new CapturingLogSink();
+        var secondSink = new CapturingLogSink();
+        await using var first = CreateFactory(firstSink);
+        var client = first.CreateClient();
+        await TestData.SeedUserAsync(first, "alice@example.com", "Correct-Horse-1");
+        await using var second = CreateFactory(secondSink);
+        _ = second.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = "alice@example.com", password = "Correct-Horse-1" });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var traceId = TraceIdHeader(response);
+        var requestLog = await firstSink.WaitForAsync(e =>
+            e.MessageTemplate.Text == RequestCompletedTemplate && e.PushedTraceId() == traceId);
+        requestLog.Should().ContainSingle();
+        firstSink.Events.Should().ContainSingle(e =>
+            e.MessageTemplate.Text.StartsWith("User {UserId} logged in")
+            && e.PushedTraceId() == traceId);
+        secondSink.Events.Should().NotContain(e => e.PushedTraceId() == traceId);
+    }
+
+    [Fact]
     public async Task CreateQuote_AllLogLinesOfTheRequestShareTheTraceIdFromTheResponseHeader()
     {
         // Arrange

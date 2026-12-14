@@ -15,9 +15,9 @@ using Serilog.Context;
 
 // Stage 1: a bootstrap logger, so a crash during startup (bad config,
 // database down) is still written somewhere before the real logger exists.
-Log.Logger = new LoggerConfiguration()
+using var bootstrapLogger = new LoggerConfiguration()
     .WriteTo.Console()
-    .CreateBootstrapLogger();
+    .CreateLogger();
 
 try
 {
@@ -43,7 +43,8 @@ try
         // providers. Azure Monitor receives logs through OpenTelemetry's
         // logging provider; without this, Serilog would swallow them and the
         // App Insights "traces" table would stay empty.
-        writeToProviders: true);
+        writeToProviders: true,
+        preserveStaticLogger: true);
 
     // OpenTelemetry: a span per request, per SQL command, per outgoing HTTP
     // call, plus the app's custom spans. Exported to OTLP (local dashboard)
@@ -116,6 +117,7 @@ try
     // 12.3 ms") instead of ASP.NET Core's many Information-level lines.
     app.UseSerilogRequestLogging(options =>
     {
+        options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
         options.EnrichDiagnosticContext = (diagnostics, httpContext) =>
         {
             var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -157,7 +159,7 @@ try
             testUserId,
             app.Lifetime.ApplicationStopping);
 
-        Log.Information(
+        app.Logger.LogInformation(
             "Demo collection {CollectionId} ready: GET /api/collections/{CollectionId}/quotes",
             demoCollectionId, demoCollectionId);
     }
@@ -178,7 +180,7 @@ try
                 seedUser,
                 app.Lifetime.ApplicationStopping);
 
-            Log.Information("Smoke-test user seeded (SeedUser:Password is set)");
+            app.Logger.LogInformation("Smoke-test user seeded (SeedUser:Password is set)");
         }
     }
 
@@ -206,12 +208,8 @@ try
 // has built the host for a test; it is not a crash.
 catch (Exception exception) when (exception is not HostAbortedException)
 {
-    Log.Fatal(exception, "QuotesApi terminated unexpectedly during startup");
+    bootstrapLogger.Fatal(exception, "QuotesApi terminated unexpectedly during startup");
     throw;
-}
-finally
-{
-    Log.CloseAndFlush();
 }
 
 // Exposes Program to WebApplicationFactory<Program> in the test projects.
