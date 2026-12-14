@@ -1,17 +1,17 @@
 ﻿Changed database context to 'QuotesSqlLab'.
 Setup done: categories, tags, quote tags, author sets.
 === Q1. Authors with quotes but no tags (EXCEPT) ===
-AuthorId|Author
---------|------
-8|Hiro Tanaka
-9|Isla Murphy
-10|Jonas Berg
-11|Kavya Rao
+Author
+------
+Hiro Tanaka
+Isla Murphy
+Jonas Berg
+Kavya Rao
 === Q2. Authors in both the classic and modern sets (INTERSECT) ===
-AuthorId|Author
---------|------
-3|Chen Wei
-5|Elena Rossi
+Author
+------
+Chen Wei
+Elena Rossi
 === Q3. Combined distinct tag list across engineering and operations (UNION) ===
 Tag
 ---

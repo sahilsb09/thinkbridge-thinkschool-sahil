@@ -67,6 +67,10 @@ It also has a **guard** (`THROW`) that stops with a clear message if
 
 ## 5. The three queries, piece by piece
 
+Each query has the same shape: a complete SELECT for set A, the operator,
+then a complete SELECT for set B. Each half can be copied and run on its own
+to see that set, which helps when explaining or debugging.
+
 ### Q1. Authors with quotes but no tags (EXCEPT)
 
 ```sql
@@ -281,3 +285,7 @@ Invoke-LabSql day-7\piece3\sql\10-set-operators.sql | Out-File -Encoding utf8 da
 -   **In Q1, why is Grace excluded and Liam excluded?** Grace has a tagged
     quote, so she's in set B. Liam has no quotes, so he's not in set A.
 -   **What runs first in `A UNION B INTERSECT C`?** `B INTERSECT C`.
+-   **Plain SELECTs or CTEs around a set operator?** Plain SELECTs (used here)
+    show A / operator / B directly, and each half runs on its own. CTEs
+    (`WITH AuthorsWithTags AS (...)`) remove repeated JOINs and are worth it
+    when the halves get long. Both return the same rows.
